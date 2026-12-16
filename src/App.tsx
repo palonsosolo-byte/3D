@@ -11,6 +11,7 @@ interface Settings {
 interface OrderParams {
   grams: number;
   printHours: number;
+  printMinutes: number;
   workHours: number;
 }
 
@@ -27,6 +28,7 @@ const defaultSettings: Settings = {
 const defaultOrder: OrderParams = {
   grams: 80,
   printHours: 5,
+  printMinutes: 0,
   workHours: 1.5,
 };
 
@@ -71,12 +73,13 @@ export default function App() {
   });
 
   const calculate = useCallback(() => {
-    const { grams, printHours, workHours } = order;
+    const { grams, printHours, printMinutes, workHours } = order;
     const { spoolPrice, spoolGrams, watts, tariff, rate } = settings;
 
     if (
       !Number.isFinite(grams) ||
       !Number.isFinite(printHours) ||
+      !Number.isFinite(printMinutes) ||
       !Number.isFinite(workHours) ||
       !Number.isFinite(spoolPrice) ||
       !Number.isFinite(spoolGrams) ||
@@ -105,10 +108,11 @@ export default function App() {
       return;
     }
 
+    const totalPrintHours = printHours + printMinutes / 60;
     const kopecks = (rubles: number) => Math.round(rubles * 100);
     const parts = [
       kopecks((spoolPrice / spoolGrams) * grams),
-      kopecks((watts / 1000) * printHours * tariff),
+      kopecks((watts / 1000) * totalPrintHours * tariff),
       kopecks(workHours * rate),
     ];
     const values = [...parts, parts.reduce((sum, part) => sum + part, 0)];
@@ -170,17 +174,31 @@ export default function App() {
               onChange={(e) => handleOrderChange('grams', e.target.value)}
             />
           </label>
-          <label className="field">
-            <span>Время печати, ч</span>
-            <input
-              type="number"
-              inputMode="decimal"
-              min="0"
-              step="any"
-              value={order.printHours}
-              onChange={(e) => handleOrderChange('printHours', e.target.value)}
-            />
-          </label>
+          <div className="time-row">
+            <label className="field time-field">
+              <span>Время печати, ч</span>
+              <input
+                type="number"
+                inputMode="numeric"
+                min="0"
+                step="1"
+                value={order.printHours}
+                onChange={(e) => handleOrderChange('printHours', e.target.value)}
+              />
+            </label>
+            <label className="field time-field">
+              <span>Время печати, мин</span>
+              <input
+                type="number"
+                inputMode="numeric"
+                min="0"
+                max="59"
+                step="1"
+                value={order.printMinutes}
+                onChange={(e) => handleOrderChange('printMinutes', e.target.value)}
+              />
+            </label>
+          </div>
           <label className="field">
             <span>Время моделирования, ч</span>
             <input
@@ -192,7 +210,7 @@ export default function App() {
               onChange={(e) => handleOrderChange('workHours', e.target.value)}
             />
           </label>
-          <p className="hint">💡 30 минут = 0,5 ч. Если модель уже готова, укажи 0 ч.</p>
+          <p className="hint">💡 Укажи часы и минуты отдельно. Если модель уже готова — поставь 0 в моделировании.</p>
         </section>
 
         {/* Настройки */}
